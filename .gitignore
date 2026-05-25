@@ -1,0 +1,25 @@
+﻿# Python
+__pycache__/
+*.pyc
+
+# Виртуальное окружение
+venv/
+env/
+.venv/
+
+# Секреты
+.env
+
+# Данные
+data/
+PlantVillage/
+*.zip
+
+# Логи и временные файлы
+*.log
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/

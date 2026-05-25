@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <!-- Mobile-First: отключаем масштабирование браузера -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="description" content="AgroScan AI — диагностика болезней растений по фотографии" />
+  <title>AgroScan AI</title>
+
+  <!-- Google Fonts: Nunito — хорошо читается на маленьких экранах -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    /* ═══════════════════════════════════════════════════════════════
+       ДИЗАЙН-СИСТЕМА: CSS-переменные для единого стиля
+    ═══════════════════════════════════════════════════════════════ */
+    :root {
+      --color-bg:           #0f1f0f;
+      --color-surface:      #1a2e1a;
+      --color-surface-2:    #243524;
+      --color-primary:      #4ade80;
+      --color-primary-dark: #22c55e;
+      --color-danger:       #f87171;
+      --color-danger-dark:  #ef4444;
+      --color-warning:      #fb923c;
+      --color-text:         #e2e8f0;
+      --color-text-muted:   #94a3b8;
+      --color-border:       #2d4a2d;
+
+      --radius-sm:  8px;
+      --radius-md:  16px;
+      --radius-lg:  24px;
+      --radius-xl:  32px;
+
+      --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.4);
+      --transition:  0.25s cubic-bezier(0.4, 0, 0.2, 1);
+
+      --font: 'Nunito', sans-serif;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       СБРОС И БАЗОВЫЕ СТИЛИ
+    ═══════════════════════════════════════════════════════════════ */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-size: 16px;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font);
+      background-color: var(--color-bg);
+      color: var(--color-text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 16px 40px;
+      background-image: radial-gradient(
+        ellipse at 50% 0%,
+        rgba(74, 222, 128, 0.06) 0%,
+        transparent 70%
+      );
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       ШАПКА
+    ═══════════════════════════════════════════════════════════════ */
+    .header {
+      width: 100%;
+      max-width: 480px;
+      padding: 32px 0 24px;
+      text-align: center;
+    }
+
+    .header__logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .header__icon {
+      font-size: 40px;
+      line-height: 1;
+      filter: drop-shadow(0 0 12px rgba(74, 222, 128, 0.5));
+    }
+
+    .header__title {
+      font-size: clamp(24px, 6vw, 32px);
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, var(--color-primary), #86efac);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .header__subtitle {
+      font-size: 14px;
+      color: var(--color-text-muted);
+      font-weight: 400;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       ОСНОВНОЙ КОНТЕЙНЕР
+    ═══════════════════════════════════════════════════════════════ */
+    .container {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       ЗОНА ЗАГРУЗКИ (DRAG & DROP)
+    ═══════════════════════════════════════════════════════════════ */
+    .upload-zone {
+      background: var(--color-surface);
+      border: 2px dashed var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: 40px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .upload-zone__input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      font-size: 0;
+    }
+
+    .upload-zone:hover,
+    .upload-zone--dragover {
+      border-color: var(--color-primary);
+      background: var(--color-surface-2);
+      box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.12);
+    }
+
+    .upload-zone--selected {
+      border-style: solid;
+      border-color: var(--color-primary);
+    }
+
+    .upload-zone__icon {
+      font-size: 56px;
+      line-height: 1;
+      margin-bottom: 16px;
+      display: block;
+      transition: var(--transition);
+    }
+
+    .upload-zone:hover .upload-zone__icon,
+    .upload-zone--dragover .upload-zone__icon {
+      transform: scale(1.1) translateY(-4px);
+      filter: drop-shadow(0 8px 16px rgba(74, 222, 128, 0.3));
+    }
+
+    .upload-zone__title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--color-text);
+    }
+
+    .upload-zone__hint {
+      font-size: 13px;
+      color: var(--color-text-muted);
+      line-height: 1.5;
+    }
+
+    .preview-wrapper {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .preview-wrapper--visible {
+      display: flex;
+    }
+
+    .preview-image {
+      width: 100%;
+      max-height: 280px;
+      object-fit: cover;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--color-border);
+    }
+
+    .preview-name {
+      font-size: 13px;
+      color: var(--color-text-muted);
+      text-align: center;
+      word-break: break-all;
+    }
+
+    .btn-change {
+      background: none;
+      border: 1px solid var(--color-border);
+      color: var(--color-text-muted);
+      font-family: var(--font);
+      font-size: 13px;
+      padding: 6px 14px;
+      border-radius: 100px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .btn-change:hover {
+      border-color: var(--color-primary);
+      color: var(--color-primary);
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       ПОДСКАЗКА: КАК ПРАВИЛЬНО СФОТОГРАФИРОВАТЬ
+    ═══════════════════════════════════════════════════════════════ */
+    .tips-card {
+      background: var(--color-surface);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--color-border);
+      overflow: hidden;
+      transition: var(--transition);
+    }
+
+    .tips-card__header {
+      width: 100%;
+      padding: 14px 18px;
+      background: none;
+      border: none;
+      color: var(--color-text);
+      font-family: var(--font);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      transition: var(--transition);
+    }
+
+    .tips-card__header:hover {
+      background: var(--color-surface-2);
+    }
+
+    .tips-card__header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tips-card__icon {
+      font-size: 18px;
+    }
+
+    .tips-card__chevron {
+      font-size: 12px;
+      color: var(--color-text-muted);
+      transition: transform var(--transition);
+    }
+
+    .tips-card--expanded .tips-card__chevron {
+      transform: rotate(180deg);
+    }
+
+    .tips-card__content {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.35s ease;
+    }
+
+    .tips-card--expanded .tips-card__content {
+      max-height: 500px;
+    }
+
+    .tips-card__inner {
+      padding: 14px 18px 18px;
+      border-top: 1px solid var(--color-border);
+    }
+
+    .tips-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tips-list__item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--color-text-muted);
+    }
+
+    .tips-list__bullet {
+      flex-shrink: 0;
+      color: var(--color-primary);
+      font-weight: 900;
+      margin-top: 1px;
+    }
+
+    .tips-warning {
+      margin-top: 14px;
+      padding: 10px 12px;
+      background: rgba(251, 146, 60, 0.08);
+      border-left: 3px solid var(--color-warning);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--color-text-muted);
+    }
+
+    .tips-warning strong {
+      color: var(--color-warning);
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       КНОПКА АНАЛИЗА
+    ═══════════════════════════════════════════════════════════════ */
+    .btn-scan {
+      width: 100%;
+      padding: 18px;
+      background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
+      border: none;
+      border-radius: var(--radius-md);
+      color: #0f1f0f;
+      font-family: var(--font);
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 4px 20px rgba(74, 222, 128, 0.3);
+      letter-spacing: 0.3px;
+      opacity: 1;
+    }
+
+    .btn-scan:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(74, 222, 128, 0.45);
+    }
+
+    .btn-scan:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn-scan:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       ЛОАДЕР
+    ═══════════════════════════════════════════════════════════════ */
+    .loader-overlay {
+      display: none;
+      background: var(--color-surface);
+      border-radius: var(--radius-lg);
+      padding: 40px 24px;
+      text-align: center;
+      box-shadow: var(--shadow-card);
+    }
+
+    .loader-overlay--visible {
+      display: block;
+    }
+
+    .spinner {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 20px;
+      border-radius: 50%;
+      border: 4px solid var(--color-border);
+      border-top-color: var(--color-primary);
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loader-text {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--color-text-muted);
+      animation: pulse-text 1.8s ease-in-out infinite;
+    }
+
+    .loader-dots::after {
+      content: '';
+      animation: dots 1.5s steps(3, end) infinite;
+    }
+
+    @keyframes dots {
+      0%   { content: ''; }
+      33%  { content: '.'; }
+      66%  { content: '..'; }
+      100% { content: '...'; }
+    }
+
+    @keyframes pulse-text {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.5; }
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       БЛОК РЕЗУЛЬТАТА
+    ═══════════════════════════════════════════════════════════════ */
+    .result-card {
+      display: none;
+      background: var(--color-surface);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+      animation: slide-up 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .result-card--visible {
+      display: block;
+    }
+
+    @keyframes slide-up {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .result-card__status-bar {
+      height: 6px;
+      width: 100%;
+    }
+
+    .result-card__status-bar--healthy {
+      background: linear-gradient(90deg, var(--color-primary), #86efac);
+    }
+
+    .result-card__status-bar--disease {
+      background: linear-gradient(90deg, var(--color-danger-dark), var(--color-warning));
+    }
+
+    .result-card__body {
+      padding: 24px;
+    }
+
+    .result-card__label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--color-text-muted);
+      margin-bottom: 6px;
+    }
+
+    .result-card__diagnosis {
+      font-size: clamp(26px, 7vw, 34px);
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      margin-bottom: 20px;
+      line-height: 1.1;
+    }
+
+    .result-card__diagnosis--healthy {
+      color: var(--color-primary);
+    }
+
+    .result-card__diagnosis--disease {
+      color: var(--color-danger);
+    }
+
+    .confidence-block {
+      margin-bottom: 20px;
+    }
+
+    .confidence-block__header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+
+    .confidence-block__title {
+      font-size: 13px;
+      color: var(--color-text-muted);
+      font-weight: 600;
+    }
+
+    .confidence-block__value {
+      font-size: 22px;
+      font-weight: 900;
+    }
+
+    .confidence-bar {
+      height: 10px;
+      background: var(--color-surface-2);
+      border-radius: 100px;
+      overflow: hidden;
+    }
+
+    .confidence-bar__fill {
+      height: 100%;
+      border-radius: 100px;
+      transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+      width: 0%;
+    }
+
+    .confidence-bar__fill--healthy {
+      background: linear-gradient(90deg, var(--color-primary-dark), var(--color-primary));
+    }
+
+    .confidence-bar__fill--disease {
+      background: linear-gradient(90deg, var(--color-danger-dark), var(--color-warning));
+    }
+
+    .recommendations {
+      background: var(--color-surface-2);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      border-left: 4px solid var(--color-border);
+    }
+
+    .recommendations--healthy {
+      border-left-color: var(--color-primary);
+    }
+
+    .recommendations--disease {
+      border-left-color: var(--color-danger);
+    }
+
+    .recommendations__title {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: var(--color-text);
+    }
+
+    .recommendations__text {
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--color-text-muted);
+      white-space: pre-line;
+    }
+
+    .btn-again {
+      display: block;
+      width: 100%;
+      margin-top: 16px;
+      padding: 14px;
+      background: var(--color-surface-2);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      color: var(--color-text-muted);
+      font-family: var(--font);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      text-align: center;
+    }
+
+    .btn-again:hover {
+      border-color: var(--color-primary);
+      color: var(--color-primary);
+      background: rgba(74, 222, 128, 0.05);
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       БЛОК ОШИБКИ
+    ═══════════════════════════════════════════════════════════════ */
+    .error-card {
+      display: none;
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+      animation: slide-up 0.3s ease;
+    }
+
+    .error-card--visible {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .error-card__icon {
+      font-size: 24px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .error-card__message {
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--color-danger);
+    }
+
+    .error-card__title {
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       ПОДВАЛ
+    ═══════════════════════════════════════════════════════════════ */
+    .footer {
+      margin-top: 32px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--color-text-muted);
+      opacity: 0.6;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       АДАПТИВ: планшеты и десктоп
+    ═══════════════════════════════════════════════════════════════ */
+    @media (min-width: 600px) {
+      body {
+        padding: 0 24px 60px;
+      }
+
+      .upload-zone {
+        padding: 56px 40px;
+      }
+
+      .upload-zone__icon {
+        font-size: 72px;
+      }
+
+      .upload-zone__title {
+        font-size: 20px;
+      }
+
+      .result-card__body {
+        padding: 32px;
+      }
+    }
+
+    @media (hover: none) {
+      .btn-scan:hover:not(:disabled),
+      .upload-zone:hover {
+        transform: none;
+        box-shadow: 0 4px 20px rgba(74, 222, 128, 0.3);
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ── ШАПКА ─────────────────────────────────────────────────── -->
+  <header class="header">
+    <div class="header__logo">
+      <span class="header__icon" role="img" aria-label="растение">🌿</span>
+      <h1 class="header__title">AgroScan AI</h1>
+    </div>
+    <p class="header__subtitle">Диагностика болезней растений по фотографии</p>
+  </header>
+
+  <!-- ── ОСНОВНОЙ КОНТЕЙНЕР ─────────────────────────────────────── -->
+  <main class="container" id="app">
+
+    <!-- ЗОНА ЗАГРУЗКИ -->
+    <div
+      class="upload-zone"
+      id="uploadZone"
+      role="button"
+      tabindex="0"
+      aria-label="Загрузить фотографию растения"
+    >
+      <input
+        type="file"
+        id="fileInput"
+        class="upload-zone__input"
+        accept="image/jpeg,image/png,image/webp,image/bmp"
+        capture="environment"
+        aria-hidden="true"
+      />
+
+      <!-- Состояние: нет файла -->
+      <div id="uploadPrompt">
+        <span class="upload-zone__icon" role="img" aria-hidden="true">📷</span>
+        <p class="upload-zone__title">Сделать фото / Выбрать файл</p>
+        <p class="upload-zone__hint">
+          Сфотографируйте лист растения<br />
+          или перетащите изображение сюда<br />
+          <span style="font-size: 12px; margin-top: 6px; display: block;">
+            JPEG · PNG · WebP · BMP · до 10 МБ
+          </span>
+        </p>
+      </div>
+
+      <!-- Состояние: файл выбран -->
+      <div class="preview-wrapper" id="previewWrapper">
+        <img id="previewImage" class="preview-image" alt="Предпросмотр изображения" />
+        <p id="previewName" class="preview-name"></p>
+        <button class="btn-change" id="btnChange" type="button">
+          Выбрать другой файл
+        </button>
+      </div>
+    </div>
+
+    <!-- ПОДСКАЗКА: КАК ПРАВИЛЬНО СФОТОГРАФИРОВАТЬ -->
+    <div class="tips-card" id="tipsCard">
+      <button
+        class="tips-card__header"
+        id="tipsToggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="tipsContent"
+      >
+        <span class="tips-card__header-left">
+          <span class="tips-card__icon" aria-hidden="true">💡</span>
+          <span>Как правильно сфотографировать</span>
+        </span>
+        <span class="tips-card__chevron" aria-hidden="true">▼</span>
+      </button>
+
+      <div class="tips-card__content" id="tipsContent">
+        <div class="tips-card__inner">
+          <ul class="tips-list">
+            <li class="tips-list__item">
+              <span class="tips-list__bullet">✓</span>
+              <span>Снимайте <strong>отдельный лист</strong> крупным планом</span>
+            </li>
+            <li class="tips-list__item">
+              <span class="tips-list__bullet">✓</span>
+              <span>Лист должен занимать <strong>минимум 70%</strong> кадра</span>
+            </li>
+            <li class="tips-list__item">
+              <span class="tips-list__bullet">✓</span>
+              <span>Используйте <strong>хорошее освещение</strong>, избегайте резких теней</span>
+            </li>
+            <li class="tips-list__item">
+              <span class="tips-list__bullet">✓</span>
+              <span>Делайте фото на <strong>нейтральном фоне</strong> (земля, рука, бумага)</span>
+            </li>
+            <li class="tips-list__item">
+              <span class="tips-list__bullet">✓</span>
+              <span>Снимайте <strong>верхнюю сторону</strong> листа — там видны первые симптомы</span>
+            </li>
+          </ul>
+
+          <div class="tips-warning">
+            <strong>⚠️ Не загружайте:</strong> общие планы куста, фото плодов без листьев,
+            размытые снимки или изображения с водяными знаками — модель обучена на
+            отдельных листьях и может ошибиться.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- КНОПКА АНАЛИЗА -->
+    <button
+      class="btn-scan"
+      id="btnScan"
+      type="button"
+      disabled
+      aria-disabled="true"
+    >
+      <span id="btnScanIcon" aria-hidden="true">🔬</span>
+      <span id="btnScanText">Анализировать</span>
+    </button>
+
+    <!-- ЛОАДЕР -->
+    <div class="loader-overlay" id="loader" role="status" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <p class="loader-text">
+        Анализируем изображение<span class="loader-dots" aria-hidden="true"></span>
+      </p>
+    </div>
+
+    <!-- БЛОК ОШИБКИ -->
+    <div class="error-card" id="errorCard" role="alert" aria-live="assertive">
+      <span class="error-card__icon" aria-hidden="true">⚠️</span>
+      <div class="error-card__message">
+        <p class="error-card__title">Ошибка анализа</p>
+        <p id="errorMessage"></p>
+      </div>
+    </div>
+
+    <!-- КАРТОЧКА РЕЗУЛЬТАТА -->
+    <div class="result-card" id="resultCard" aria-live="polite">
+      <div class="result-card__status-bar" id="resultStatusBar"></div>
+      <div class="result-card__body">
+        <p class="result-card__label">Результат диагностики</p>
+        <h2 class="result-card__diagnosis" id="resultDiagnosis"></h2>
+
+        <div class="confidence-block">
+          <div class="confidence-block__header">
+            <span class="confidence-block__title">Уверенность модели</span>
+            <span class="confidence-block__value" id="confidenceValue"></span>
+          </div>
+          <div class="confidence-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+            <div class="confidence-bar__fill" id="confidenceBar"></div>
+          </div>
+        </div>
+
+        <div class="recommendations" id="recommendationsBlock">
+          <p class="recommendations__title">📋 Рекомендации</p>
+          <p class="recommendations__text" id="recommendationsText"></p>
+        </div>
+
+        <button class="btn-again" id="btnAgain" type="button">
+          🔄 Сканировать ещё одно растение
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="footer">
+    <p>AgroScan AI v1.0 · Transfer Learning · MobileNetV2</p>
+  </footer>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       JAVASCRIPT
+  ═══════════════════════════════════════════════════════════════ -->
+  <script>
+    'use strict';
+
+    // ── Конфигурация ─────────────────────────────────────────────────────────
+    const API_URL = 'http://localhost:8000/api/v1/scan';
+
+    // ── DOM-элементы ─────────────────────────────────────────────────────────
+    const uploadZone       = document.getElementById('uploadZone');
+    const fileInput        = document.getElementById('fileInput');
+    const uploadPrompt     = document.getElementById('uploadPrompt');
+    const previewWrapper   = document.getElementById('previewWrapper');
+    const previewImage     = document.getElementById('previewImage');
+    const previewName      = document.getElementById('previewName');
+    const btnChange        = document.getElementById('btnChange');
+    const btnScan          = document.getElementById('btnScan');
+    const btnScanText      = document.getElementById('btnScanText');
+    const loader           = document.getElementById('loader');
+    const errorCard        = document.getElementById('errorCard');
+    const errorMessage     = document.getElementById('errorMessage');
+    const resultCard       = document.getElementById('resultCard');
+    const resultStatusBar  = document.getElementById('resultStatusBar');
+    const resultDiagnosis  = document.getElementById('resultDiagnosis');
+    const confidenceValue  = document.getElementById('confidenceValue');
+    const confidenceBar    = document.getElementById('confidenceBar');
+    const recommendationsBlock = document.getElementById('recommendationsBlock');
+    const recommendationsText  = document.getElementById('recommendationsText');
+    const btnAgain         = document.getElementById('btnAgain');
+    const tipsCard         = document.getElementById('tipsCard');
+    const tipsToggle       = document.getElementById('tipsToggle');
+
+    // ── Состояние приложения ─────────────────────────────────────────────────
+    let selectedFile = null;
+
+    // ── Вспомогательные функции ──────────────────────────────────────────────
+
+    /** Сбрасывает UI к начальному состоянию */
+    function resetUI() {
+      selectedFile = null;
+      fileInput.value = '';
+
+      uploadZone.classList.remove('upload-zone--selected', 'upload-zone--dragover');
+      uploadPrompt.style.display = '';
+      previewWrapper.classList.remove('preview-wrapper--visible');
+      previewImage.src = '';
+      previewName.textContent = '';
+
+      btnScan.disabled = true;
+      btnScan.setAttribute('aria-disabled', 'true');
+      btnScanText.textContent = 'Анализировать';
+
+      loader.classList.remove('loader-overlay--visible');
+      errorCard.classList.remove('error-card--visible');
+      resultCard.classList.remove('result-card--visible');
+
+      confidenceBar.style.transition = 'none';
+      confidenceBar.style.width = '0%';
+    }
+
+    /**
+     * Обрабатывает выбранный файл: создаёт предпросмотр и активирует кнопку.
+     * @param {File} file
+     */
+    function handleFileSelected(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showError('Выберите файл изображения (JPEG, PNG, WebP или BMP).');
+        return;
+      }
+
+      if (file.size > 10 * 1024 * 1024) {
+        showError('Файл слишком большой. Максимальный размер — 10 МБ.');
+        return;
+      }
+
+      selectedFile = file;
+
+      uploadPrompt.style.display = 'none';
+      previewWrapper.classList.add('preview-wrapper--visible');
+      uploadZone.classList.add('upload-zone--selected');
+
+      const objectUrl = URL.createObjectURL(file);
+      previewImage.src = objectUrl;
+      previewImage.onload = () => URL.revokeObjectURL(objectUrl);
+
+      const maxLen = 40;
+      previewName.textContent = file.name.length > maxLen
+        ? file.name.slice(0, maxLen) + '…'
+        : file.name;
+
+      btnScan.disabled = false;
+      btnScan.setAttribute('aria-disabled', 'false');
+
+      errorCard.classList.remove('error-card--visible');
+      resultCard.classList.remove('result-card--visible');
+    }
+
+    /**
+     * Отображает сообщение об ошибке.
+     * @param {string} message
+     */
+    function showError(message) {
+      errorMessage.textContent = message;
+      errorCard.classList.add('error-card--visible');
+      resultCard.classList.remove('result-card--visible');
+      loader.classList.remove('loader-overlay--visible');
+
+      errorCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    /**
+     * Отображает результат классификации.
+     * @param {Object} data - JSON-ответ от API
+     */
+    function showResult(data) {
+      const isHealthy = data.prediction === 'Healthy';
+
+      // ── Словарь переводов названий болезней ─────────────────────────
+      // При добавлении новых классов в модель — дополняем словарь
+      const DIAGNOSIS_RU = {
+        'Healthy':     'Здоровое растение',
+        'Late Blight': 'Фитофтороз',
+        // 'Early Blight': 'Альтернариоз',
+        // 'Leaf Mold':    'Кладоспориоз',
+      };
+
+      // Берём русское название; если не нашли — показываем оригинал
+      const diagnosisRu = DIAGNOSIS_RU[data.prediction] || data.prediction;
+
+      const mod = isHealthy ? 'healthy' : 'disease';
+
+      // Полоска-статус
+      resultStatusBar.className = `result-card__status-bar result-card__status-bar--${mod}`;
+
+      // Диагноз (теперь на русском)
+      resultDiagnosis.textContent = isHealthy
+        ? `✅ ${diagnosisRu}`
+        : `🦠 ${diagnosisRu}`;
+      resultDiagnosis.className = `result-card__diagnosis result-card__diagnosis--${mod}`;
+
+      // Уверенность
+      const pct = Math.round(data.confidence * 100);
+      confidenceValue.textContent = `${pct}%`;
+      confidenceValue.style.color = isHealthy
+        ? 'var(--color-primary)'
+        : 'var(--color-danger)';
+
+      // Анимация шкалы уверенности
+      confidenceBar.style.transition = 'none';
+      confidenceBar.style.width = '0%';
+      confidenceBar.className = `confidence-bar__fill confidence-bar__fill--${mod}`;
+      confidenceBar.setAttribute('aria-valuenow', pct);
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          confidenceBar.style.transition = 'width 0.8s cubic-bezier(0.4, 0, 0.2, 1)';
+          confidenceBar.style.width = `${pct}%`;
+        });
+      });
+
+      // Рекомендации
+      recommendationsText.textContent = data.recommendation;
+      recommendationsBlock.className = `recommendations recommendations--${mod}`;
+
+      // Показываем карточку
+      resultCard.classList.add('result-card--visible');
+      errorCard.classList.remove('error-card--visible');
+
+      resultCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // ── Основная функция: отправка запроса на API ────────────────────────────
+    async function analyzeImage() {
+      if (!selectedFile) {
+        showError('Сначала выберите или сфотографируйте лист растения.');
+        return;
+      }
+
+      loader.classList.add('loader-overlay--visible');
+      resultCard.classList.remove('result-card--visible');
+      errorCard.classList.remove('error-card--visible');
+      btnScan.disabled = true;
+      btnScan.setAttribute('aria-disabled', 'true');
+
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 30_000);
+
+        const response = await fetch(API_URL, {
+          method: 'POST',
+          body: formData,
+          signal: controller.signal,
+        });
+
+        clearTimeout(timeoutId);
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          const detail = data.detail ?? `Ошибка сервера: HTTP ${response.status}`;
+          throw new Error(detail);
+        }
+
+        if (data.status !== 'success') {
+          throw new Error('Сервер вернул неожиданный статус ответа.');
+        }
+
+        showResult(data);
+
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          showError(
+            'Превышено время ожидания ответа от сервера (30 секунд). ' +
+            'Проверьте подключение и попробуйте снова.'
+          );
+        } else if (err.name === 'TypeError' && err.message.includes('fetch')) {
+          showError(
+            'Не удалось подключиться к серверу анализа. ' +
+            'Убедитесь, что бэкенд запущен на порту 8000.'
+          );
+        } else {
+          showError(err.message || 'Произошла неизвестная ошибка. Попробуйте ещё раз.');
+        }
+      } finally {
+        loader.classList.remove('loader-overlay--visible');
+        btnScan.disabled = false;
+        btnScan.setAttribute('aria-disabled', 'false');
+      }
+    }
+
+    // ── Обработчики событий ───────────────────────────────────────────────────
+
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) handleFileSelected(file);
+    });
+
+    btnScan.addEventListener('click', analyzeImage);
+
+    btnChange.addEventListener('click', (e) => {
+      e.stopPropagation();
+      fileInput.click();
+    });
+
+    btnAgain.addEventListener('click', resetUI);
+
+    // ── Drag & Drop ───────────────────────────────────────────────────────────
+
+    uploadZone.addEventListener('dragenter', (e) => {
+      e.preventDefault();
+      uploadZone.classList.add('upload-zone--dragover');
+    });
+
+    uploadZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+    });
+
+    uploadZone.addEventListener('dragleave', (e) => {
+      if (!uploadZone.contains(e.relatedTarget)) {
+        uploadZone.classList.remove('upload-zone--dragover');
+      }
+    });
+
+    uploadZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadZone.classList.remove('upload-zone--dragover');
+
+      const files = e.dataTransfer.files;
+      if (files.length > 0) {
+        handleFileSelected(files[0]);
+      }
+    });
+
+    uploadZone.addEventListener('click', (e) => {
+      if (e.target === btnChange) return;
+      if (previewWrapper.classList.contains('preview-wrapper--visible')) return;
+      fileInput.click();
+    });
+
+    uploadZone.addEventListener('keydown', (e) => {
+      if ((e.key === 'Enter' || e.key === ' ') &&
+          !previewWrapper.classList.contains('preview-wrapper--visible')) {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+
+    // ── Сворачивание/разворачивание подсказки ─────────────────────────────────
+    tipsToggle.addEventListener('click', () => {
+      const isExpanded = tipsCard.classList.toggle('tips-card--expanded');
+      tipsToggle.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+
+      // Запоминаем выбор пользователя на будущие визиты
+      try {
+        localStorage.setItem('agroscan_tips_expanded', isExpanded ? '1' : '0');
+      } catch (e) {
+        // localStorage может быть отключён в приватном режиме — игнорируем
+      }
+    });
+
+    // При загрузке страницы — восстанавливаем состояние подсказки
+    // По умолчанию подсказка открыта для новых пользователей
+    try {
+      const savedState = localStorage.getItem('agroscan_tips_expanded');
+      if (savedState === null || savedState === '1') {
+        tipsCard.classList.add('tips-card--expanded');
+        tipsToggle.setAttribute('aria-expanded', 'true');
+      }
+    } catch (e) {
+      tipsCard.classList.add('tips-card--expanded');
+      tipsToggle.setAttribute('aria-expanded', 'true');
+    }
+
+    // ── Инициализация ─────────────────────────────────────────────────────────
+    resetUI();
+  </script>
+
+</body>
+</html>
